@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#05080D" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="Registro de treinos, plano de refeições e progresso — programa de hipertrofia do Guilherme" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="FORJA" />
+<link rel="apple-touch-icon" href="icons/icon-180.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+<title>FORJA — Fitness Coach</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink: '#05080D',
+          panel: '#0A101B',
+          card: '#0E1622',
+          line: '#1D2B42',
+          electric: '#2E7DFF',
+          electricdim: '#12294F',
+        },
+        fontFamily: {
+          cond: ['"Barlow Condensed"', '"Arial Narrow"', 'Oswald', 'sans-serif'],
+        },
+      },
+    },
+  };
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet" />
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+<style>
+  html { background: #05080D; }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type='number'] { -moz-appearance: textfield; }
+  ::selection { background: #2E7DFF; color: #fff; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .sheet-anim { animation: slideUp 0.25s ease-out; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .fade-anim { animation: fadeIn 0.2s ease-out; }
+  /* Safe areas do iPhone (notch e home indicator) no modo standalone */
+  #root { padding-top: env(safe-area-inset-top, 0px); }
+  nav { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .sticky { top: env(safe-area-inset-top, 0px) !important; }
+</style>
+</head>
+<body class="bg-ink text-slate-100 font-cond antialiased">
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect } = React;
+
+/* ============================== DADOS DO PLANO ============================== */
+
+const DEADLINE = new Date(2026, 9, 21); // 21/10/2026 (meta do programa de 3 meses)
+const WEIGHT_NOW = 85;
+const WEIGHT_TARGET = 85;
+
+const YT = id => id ? 'https://www.youtube.com/watch?v=' + id : null;
+
+function ex(name, muscle, sets, reps, base, yt) { return { name, muscle, sets, reps, base, yt: YT(yt) }; }
+
+const PLAN = [
+  { key: 'd1', dow: 1, num: 'DIA 1', title: 'Push', groups: 'Peito · Ombros · Tríceps', wd: 'Seg', exercises: [
+    ex('Supino reto com barra', 'Peito', 4, '6–8', 60, 'pCPyqW60Wuk'),
+    ex('Supino inclinado com halteres', 'Peito', 3, '8–10', 22, 'rCPwrZkrVVQ'),
+    ex('Desenvolvimento com halteres', 'Ombros', 3, '8–10', 20, 'V7rw4dRMw2M'),
+    ex('Elevação lateral', 'Ombros', 3, '12–15', 10, 'jannLx4RxKo'),
+    ex('Tríceps na polia (corda)', 'Tríceps', 3, '10–12', 25, '7le1JRUUagM'),
+    ex('Tríceps francês', 'Tríceps', 2, '10–12', 12, 'OSh8eiuH8eY'),
+  ]},
+  { key: 'd2', dow: 2, num: 'DIA 2', title: 'Pull', groups: 'Costas · Bíceps', wd: 'Ter', exercises: [
+    ex('Puxada na frente', 'Costas', 4, '6–10', 55, 'McG4JmeDa3M'),
+    ex('Remada curvada com barra', 'Costas', 4, '8–10', 50, 'VJHBEy2duVc'),
+    ex('Remada baixa sentado', 'Costas', 3, '10–12', 45, 'WxkMoxuMSho'),
+    ex('Face pull', 'Ombros', 3, '12–15', 20, 'kYMTJAx_dTM'),
+    ex('Rosca direta com barra', 'Bíceps', 3, '8–10', 30, 'Et1wgGMGW8w'),
+    ex('Rosca martelo', 'Bíceps', 2, '10–12', 12, '4-dSvYwu9yI'),
+  ]},
+  { key: 'd3', dow: 3, num: 'DIA 3', title: 'Pernas', groups: 'Quadríceps · Posteriores · Panturrilhas', wd: 'Qua', exercises: [
+    ex('Agachamento livre', 'Quadríceps', 4, '6–8', 80, '3Y2U3Agkvbs'),
+    ex('Leg press 45°', 'Quadríceps', 3, '10–12', 160, '78mCZPObzug'),
+    ex('Stiff (terra romeno)', 'Posteriores', 3, '8–10', 60, '-9LSaXZJUXc'),
+    ex('Cadeira extensora', 'Quadríceps', 3, '12–15', 40, 'y6juG3XuRe4'),
+    ex('Mesa flexora', 'Posteriores', 3, '10–12', 35, '8Nat6GRiEoc'),
+    ex('Panturrilha em pé', 'Panturrilhas', 4, '12–15', 60, 'tPiLhI7TkLE'),
+  ]},
+  { key: 'd4', dow: 4, num: 'DIA 4', title: 'Upper', groups: 'Peito · Costas · Ombros · Braços', wd: 'Qui', exercises: [
+    ex('Supino inclinado com barra', 'Peito', 4, '8–10', 50, 'TIMRYQKVvDk'),
+    ex('Remada unilateral (serrote)', 'Costas', 4, '8–10', 26, 'WrF-rpwax4k'),
+    ex('Desenvolvimento militar em pé', 'Ombros', 3, '8–10', 35, 'ZD3-TjUdiUo'),
+    ex('Crucifixo no peck deck', 'Peito', 3, '12–15', 45, '3Fc7Ss6rGPU'),
+    ex('Rosca alternada com halteres', 'Bíceps', 3, '10–12', 12, 'G6feTR1uIG4'),
+    ex('Tríceps em paralelas', 'Tríceps', 3, '10–12', 10, 'bk6UHwIuOiM'),
+  ]},
+  { key: 'd5', dow: 5, num: 'DIA 5', title: 'Lower + Core', groups: 'Posteriores · Glúteos · Core', wd: 'Sex', exercises: [
+    ex('Levantamento terra', 'Posteriores', 3, '5–8', 90, 'N3O3gtNM7GY'),
+    ex('Agachamento búlgaro', 'Quadríceps', 3, '8–10', 16, 'KJX8-Kpl55g'),
+    ex('Hip thrust', 'Glúteos', 3, '10–12', 80, '3mnHo-F-U4Q'),
+    ex('Cadeira flexora sentada', 'Posteriores', 3, '12–15', 35, 'AFG0wxXmTH4'),
+    ex('Panturrilha sentado', 'Panturrilhas', 4, '15–20', 40, 'Nap62yku2ks'),
+    ex('Prancha + elevação de pernas', 'Core', 3, '30–45 s', 0, 'Yu0wjtD5FkU'),
+  ]},
+];
+
+const WARMUP = [
+  'Cardio leve — 5 min (esteira ou bike)',
+  'Círculos de braço — 2 x 10',
+  'Rotação de tronco — 2 x 10',
+  'Agachamento sem carga — 2 x 10',
+  'Mobilidade de ombro com bastão — 2 x 8',
+];
+
+const COOLDOWN = [
+  'Alongamento de peitoral na porta — 30 s por lado',
+  'Alongamento de posterior de coxa — 30 s por lado',
+  'Alongamento de quadríceps em pé — 30 s por lado',
+  'Alongamento de dorsais (pendurado) — 30 s',
+  'Respiração profunda — 1 min',
+];
+
+/* Plano semanal de refeições — metas: ~3.000 kcal · ~175 g de proteína por dia */
+const MEALS = [
+  { d: 'Seg', meals: [
+    { t: 'Café da manhã', desc: '3 ovos mexidos + 2 fatias de pão integral + vitamina de banana com aveia e leite', kcal: 700, p: 40 },
+    { t: 'Almoço', desc: 'Frango grelhado (180 g) + arroz + feijão + salada com azeite', kcal: 900, p: 55 },
+    { t: 'Lanche (pós-treino)', desc: 'Shake de whey + banana + aveia', kcal: 550, p: 40 },
+    { t: 'Jantar', desc: 'Macarrão com carne moída (150 g) e legumes', kcal: 850, p: 45 },
+  ]},
+  { d: 'Ter', meals: [
+    { t: 'Café da manhã', desc: 'Iogurte integral + aveia + banana + 2 ovos cozidos', kcal: 700, p: 38 },
+    { t: 'Almoço', desc: 'Patinho acebolado (180 g) + arroz + feijão + couve refogada', kcal: 900, p: 55 },
+    { t: 'Lanche (pós-treino)', desc: 'Shake de whey + 2 fatias de pão com queijo', kcal: 550, p: 42 },
+    { t: 'Jantar', desc: 'Tilápia grelhada (200 g) + arroz + legumes assados', kcal: 850, p: 46 },
+  ]},
+  { d: 'Qua', meals: [
+    { t: 'Café da manhã', desc: 'Tapioca com 2 ovos e queijo + café com leite', kcal: 700, p: 35 },
+    { t: 'Almoço', desc: 'Frango desfiado (180 g) + arroz + feijão + abóbora refogada', kcal: 900, p: 55 },
+    { t: 'Lanche (pós-treino)', desc: 'Sanduíche de atum (1 lata) + 1 fruta', kcal: 550, p: 40 },
+    { t: 'Jantar', desc: 'Omelete de 4 ovos com queijo + batata-doce (250 g)', kcal: 850, p: 45 },
+  ]},
+  { d: 'Qui', meals: [
+    { t: 'Café da manhã', desc: 'Mingau de aveia com whey + banana', kcal: 700, p: 45 },
+    { t: 'Almoço', desc: 'Tiras de acém (180 g) + arroz + feijão + salada', kcal: 900, p: 55 },
+    { t: 'Lanche (pós-treino)', desc: 'Shake de whey + pão com pasta de amendoim', kcal: 550, p: 40 },
+    { t: 'Jantar', desc: 'Estrogonofe rápido de frango (180 g) + arroz', kcal: 850, p: 50 },
+  ]},
+  { d: 'Sex', meals: [
+    { t: 'Café da manhã', desc: '3 ovos mexidos com queijo + 2 fatias de pão + suco de laranja', kcal: 700, p: 40 },
+    { t: 'Almoço', desc: 'Frango grelhado (180 g) + macarrão + salada', kcal: 900, p: 55 },
+    { t: 'Lanche (pós-treino)', desc: 'Shake de whey + banana + aveia', kcal: 550, p: 40 },
+    { t: 'Jantar', desc: 'Hambúrguer caseiro de patinho (160 g) no pão + queijo + salada', kcal: 850, p: 50 },
+  ]},
+  { d: 'Sáb', meals: [
+    { t: 'Café da manhã', desc: 'Pão na chapa com queijo + 2 ovos + café com leite', kcal: 650, p: 30 },
+    { t: 'Almoço', desc: 'Refeição livre — mire em carne + arroz (ex.: churrasco)', kcal: 1000, p: 50 },
+    { t: 'Lanche', desc: 'Shake de whey + fruta + castanhas', kcal: 500, p: 40 },
+    { t: 'Jantar', desc: 'Refeição livre com moderação (ou sanduíche de frango)', kcal: 900, p: 40 },
+  ]},
+  { d: 'Dom', meals: [
+    { t: 'Café da manhã', desc: 'Panqueca de banana (2 ovos + aveia + whey) com mel', kcal: 700, p: 42 },
+    { t: 'Almoço', desc: 'Sobrecoxa assada (180 g) + arroz + feijão + farofa + salada', kcal: 950, p: 50 },
+    { t: 'Lanche', desc: 'Iogurte batido com whey + 1 fruta', kcal: 500, p: 40 },
+    { t: 'Jantar', desc: 'Escondidinho rápido de carne moída (150 g) com purê', kcal: 850, p: 45 },
+  ]},
+];
+
+/* Lista de compras semanal — quantidades derivadas do plano de refeições */
+const SHOPPING = [
+  { sec: 'Hortifrúti', items: [
+    { n: 'Banana', q: '1,5 kg (±10 un)' },
+    { n: 'Laranja (suco) e frutas variadas', q: '2 kg' },
+    { n: 'Batata-doce', q: '1 kg' },
+    { n: 'Batata inglesa', q: '1 kg' },
+    { n: 'Abóbora', q: '500 g' },
+    { n: 'Couve', q: '1 maço' },
+    { n: 'Alface', q: '1 un' },
+    { n: 'Tomate', q: '1 kg' },
+    { n: 'Legumes (cenoura, abobrinha, brócolis)', q: '1 kg' },
+    { n: 'Cebola', q: '1 kg' },
+    { n: 'Alho', q: '1 cabeça' },
+  ]},
+  { sec: 'Laticínios e ovos', items: [
+    { n: 'Ovos', q: '30 un' },
+    { n: 'Leite integral', q: '4 L' },
+    { n: 'Iogurte natural integral', q: '1 kg' },
+    { n: 'Queijo muçarela ou minas', q: '400 g' },
+    { n: 'Manteiga', q: '200 g' },
+  ]},
+  { sec: 'Carnes e peixes', items: [
+    { n: 'Peito de frango', q: '2 kg' },
+    { n: 'Patinho moído', q: '1 kg' },
+    { n: 'Patinho ou acém (bifes/tiras)', q: '700 g' },
+    { n: 'Sobrecoxa de frango', q: '500 g' },
+    { n: 'Filé de tilápia', q: '400 g' },
+  ]},
+  { sec: 'Despensa', items: [
+    { n: 'Arroz', q: '2 kg' },
+    { n: 'Feijão', q: '1 kg' },
+    { n: 'Macarrão', q: '1 kg' },
+    { n: 'Aveia em flocos', q: '1 kg' },
+    { n: 'Pão de forma integral', q: '2 pacotes' },
+    { n: 'Pão francês / de hambúrguer', q: '4 un' },
+    { n: 'Goma de tapioca', q: '500 g' },
+    { n: 'Atum em lata', q: '2 latas' },
+    { n: 'Molho de tomate', q: '2 caixas' },
+    { n: 'Creme de leite', q: '1 caixa' },
+    { n: 'Pasta de amendoim', q: '1 pote (500 g)' },
+    { n: 'Castanhas ou amendoim', q: '200 g' },
+    { n: 'Farinha de mandioca (farofa)', q: '250 g' },
+    { n: 'Azeite de oliva', q: '500 ml (dura +1 semana)' },
+    { n: 'Mel', q: '1 pote pequeno' },
+    { n: 'Café', q: '250 g' },
+  ]},
+];
+const SHOP_TOTAL = SHOPPING.reduce((s, x) => s + x.items.length, 0);
+
+const KEY_LIFTS = [
+  'Supino reto com barra',
+  'Agachamento livre',
+  'Levantamento terra',
+  'Remada curvada com barra',
+  'Supino inclinado com barra',
+  'Desenvolvimento militar em pé',
+];
+
+const LIB = (() => {
+  const m = {};
+  PLAN.forEach(d => d.exercises.forEach(e => { if (!m[e.name]) m[e.name] = { name: e.name, muscle: e.muscle, reps: e.reps, yt: e.yt }; }));
+  [
+    ['Elevação frontal com halteres', 'Ombros', '12–15', 'upvQnASGckQ'],
+    ['Encolhimento com barra', 'Costas', '10–12', 'BrwUPSLC_hE'],
+    ['Rosca Scott', 'Bíceps', '10–12', 'PHK5q2xxneg'],
+    ['Tríceps testa', 'Tríceps', '10–12', '5FTQbDJK0lI'],
+    ['Abdominal na polia', 'Core', '12–15', 'wrCw315SW4c'],
+    ['Extensão lombar', 'Core', '12–15', '6Bg5woPBEA8'],
+  ].forEach(([n, mu, r, y]) => { if (!m[n]) m[n] = { name: n, muscle: mu, reps: r, yt: YT(y) }; });
+  const g = {};
+  Object.values(m).forEach(e => { (g[e.muscle] = g[e.muscle] || []).push(e); });
+  return g;
+})();
+
+/* ============================== HELPERS ============================== */
+
+const fmtKg = n => (typeof n === 'number' ? n : parseFloat(n) || 0).toLocaleString('pt-BR');
+const fmtDate = d => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const round25 = x => Math.round(x / 2.5) * 2.5;
+
+function midReps(r) {
+  const m = r.match(/(\d+)\D+(\d+)/);
+  if (m) return Math.round((+m[1] + +m[2]) / 2);
+  const s = r.match(/(\d+)/);
+  return s ? +s[1] : 10;
+}
+
+const fmtTarget = t => t.trim().endsWith('s') ? t : t + ' reps';
+
+/* URL de embed do YouTube (playsinline evita fullscreen forçado no iPhone) */
+const ytEmbed = url => 'https://www.youtube.com/embed/' + (url.split('v=')[1] || '').split('&')[0] + '?playsinline=1&autoplay=1&rel=0';
+
+/* ============================== PERSISTÊNCIA (localStorage) ============================== */
+
+const LS_HISTORY = 'forja.history.v1';
+const LS_WORK = 'forja.work.v1';
+const LS_SHOP = 'forja.shopping.v1';
+
+function loadLS(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveLS(key, val) {
+  try {
+    if (val === null || val === undefined) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(val));
+  } catch (e) { /* armazenamento cheio ou indisponível: segue só em memória */ }
+}
+
+function loadHistory() {
+  const h = loadLS(LS_HISTORY);
+  return Array.isArray(h) && h.length ? h : buildSeedHistory();
+}
+
+function loadWork() {
+  const w = loadLS(LS_WORK);
+  return w && typeof w.start === 'number' && Array.isArray(w.exercises) ? w : null;
+}
+
+const fmtElapsed = s => {
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const mm = String(m).padStart(2, '0'), ss = String(sec).padStart(2, '0');
+  return h > 0 ? h + ':' + mm + ':' + ss : mm + ':' + ss;
+};
+
+/* Histórico de demonstração: 4 semanas simuladas com progressão de carga */
+function buildSeedHistory() {
+  const hist = [];
+  const records = {};
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  for (let off = 28; off >= 1; off--) {
+    const d = new Date(today); d.setDate(d.getDate() - off);
+    const dow = d.getDay();
+    if (dow < 1 || dow > 5) continue;
+    const day = PLAN[dow - 1];
+    const week = Math.floor((28 - off) / 7); // 0..3
+    const exs = day.exercises.map(e => {
+      const top = round25(e.base * (1 + 0.045 * week));
+      const reps = midReps(e.reps);
+      const sets = Array.from({ length: e.sets }, (_, i) => ({
+        weight: i === e.sets - 1 ? top : round25(top * 0.95),
+        reps,
+        done: true,
+      }));
+      const prevBest = records[e.name];
+      const isPR = e.base > 0 && week > 0 && (!prevBest || top > prevBest);
+      if (e.base > 0 && (!prevBest || top > prevBest)) records[e.name] = top;
+      return { name: e.name, muscle: e.muscle, sets, pr: isPR };
+    });
+    hist.push({
+      id: 'h' + off,
+      dayKey: day.key,
+      num: day.num,
+      title: day.title,
+      groups: day.groups,
+      dateObj: d.toISOString(),
+      date: fmtDate(d),
+      duration: 52 + ((dow * 7) % 12),
+      totalSets: exs.reduce((s, e) => s + e.sets.length, 0),
+      exercises: exs,
+    });
+  }
+  return hist.reverse(); // mais recente primeiro
+}
+
+function computeRecords(history) {
+  const rec = {};
+  [...history]
+    .sort((a, b) => new Date(a.dateObj) - new Date(b.dateObj))
+    .forEach(w => w.exercises.forEach(e => e.sets.forEach(s => {
+      const wt = parseFloat(s.weight);
+      if (!wt || !s.done) return;
+      if (!rec[e.name] || wt > rec[e.name].weight) {
+        rec[e.name] = { weight: wt, reps: parseInt(s.reps) || 0, date: w.date };
+      }
+    })));
+  return rec;
+}
+
+function calcStreak(history) {
+  const days = new Set(history.map(h => new Date(h.dateObj).toDateString()));
+  let streak = 0;
+  const d = new Date();
+  if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
+  while (true) {
+    const dow = d.getDay();
+    if (dow === 0 || dow === 6) { d.setDate(d.getDate() - 1); continue; } // fim de semana não quebra
+    if (days.has(d.toDateString())) { streak++; d.setDate(d.getDate() - 1); }
+    else break;
+  }
+  return streak;
+}
+
+function weekCount(history) {
+  const now = new Date();
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  monday.setHours(0, 0, 0, 0);
+  return history.filter(h => new Date(h.dateObj) >= monday).length;
+}
+
+function volumeByMuscle(history) {
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 7);
+  const vol = {};
+  history
+    .filter(h => new Date(h.dateObj) >= cutoff)
+    .forEach(h => h.exercises.forEach(e => e.sets.forEach(s => {
+      const v = (parseFloat(s.weight) || 0) * (parseInt(s.reps) || 0);
+      if (v > 0 && s.done) vol[e.muscle] = (vol[e.muscle] || 0) + v;
+    })));
+  return Object.entries(vol).sort((a, b) => b[1] - a[1]);
+}
+
+function seriesFor(name, history) {
+  return [...history]
+    .sort((a, b) => new Date(a.dateObj) - new Date(b.dateObj))
+    .map(h => {
+      const e = h.exercises.find(x => x.name === name);
+      if (!e) return null;
+      const tops = e.sets.filter(s => s.done).map(s => parseFloat(s.weight) || 0);
+      if (!tops.length) return null;
+      return { date: h.date, top: Math.max(...tops) };
+    })
+    .filter(Boolean);
+}
+
+/* ============================== ÍCONES ============================== */
+
+const I = ({ n, c = 'w-5 h-5' }) => {
+  const paths = {
+    grid: <g><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></g>,
+    dumbbell: <g><path d="M4 8v8M8 6v12M16 6v12M20 8v8M8 12h8M2 10.5v3M22 10.5v3" /></g>,
+    clock: <g><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></g>,
+    trend: <g><path d="M22 7 13.5 15.5 8.5 10.5 2 17" /><path d="M16 7h6v6" /></g>,
+    check: <path d="M20 6 9 17l-5-5" />,
+    plus: <path d="M12 5v14M5 12h14" />,
+    x: <path d="M18 6 6 18M6 6l12 12" />,
+    swap: <g><path d="m17 2 4 4-4 4" /><path d="M3 6h18" /><path d="m7 22-4-4 4-4" /><path d="M21 18H3" /></g>,
+    flame: <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />,
+    trophy: <g><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" /></g>,
+    chevron: <path d="m9 18 6-6-6-6" />,
+    play: <path d="M8 5.5v13l11-6.5z" />,
+    timer: <g><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 1.5" /><path d="M9 2h6" /></g>,
+    calendar: <g><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M8 2v4M16 2v4M3 9h18" /></g>,
+    cart: <g><circle cx="9" cy="20" r="1.5" /><circle cx="18" cy="20" r="1.5" /><path d="M2 3h2.5l2.3 12.5a1.5 1.5 0 0 0 1.5 1.2h8.9a1.5 1.5 0 0 0 1.5-1.2L21 7H6" /></g>,
+  };
+  return (
+    <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {paths[n]}
+    </svg>
+  );
+};
+
+/* ============================== COMPONENTES ============================== */
+
+function Spark({ data }) {
+  const w = 220, h = 56, pad = 7;
+  const ws = data.map(d => d.top);
+  const min = Math.min(...ws), max = Math.max(...ws);
+  const rng = max - min || 1;
+  const step = (w - 2 * pad) / Math.max(1, data.length - 1);
+  const pts = data.map((d, i) => [pad + i * step, h - pad - ((d.top - min) / rng) * (h - 2 * pad)]);
+  const prIdx = ws.indexOf(max);
+  return (
+    <svg viewBox={'0 0 ' + w + ' ' + h} className="w-full h-14" preserveAspectRatio="none">
+      <polyline points={pts.map(p => p.join(',')).join(' ')} fill="none" stroke="#2E7DFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      {pts.map((p, i) => (
+        <circle key={i} cx={p[0]} cy={p[1]} r={i === prIdx ? 4.5 : 2.5} fill={i === prIdx ? '#FBBF24' : '#2E7DFF'} stroke={i === prIdx ? '#05080D' : 'none'} strokeWidth="1.5" />
+      ))}
+    </svg>
+  );
+}
+
+/* ============================== APP ============================== */
+
+function App() {
+  const [screen, setScreen] = useState(() => (loadWork() ? 'treino' : 'painel'));
+  const [history, setHistory] = useState(loadHistory);
+  const [work, setWork] = useState(loadWork);
+  const [elapsed, setElapsed] = useState(0);
+  const [sheet, setSheet] = useState(false);
+  const [swapFor, setSwapFor] = useState(null); // índice do exercício em troca (equipamento indisponível)
+  const [mealDay, setMealDay] = useState(() => (new Date().getDay() + 6) % 7);
+  const [shopOpen, setShopOpen] = useState(false);
+  const [shopDone, setShopDone] = useState(() => { const s = loadLS(LS_SHOP); return Array.isArray(s) ? s : []; });
+  const [video, setVideo] = useState(null); // {name, url} — mini-player flutuante
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  /* persiste histórico e treino em andamento */
+  useEffect(() => { saveLS(LS_HISTORY, history); }, [history]);
+  useEffect(() => { saveLS(LS_WORK, work); }, [work]);
+  useEffect(() => { saveLS(LS_SHOP, shopDone); }, [shopDone]);
+
+  /* cronômetro em tempo real */
+  useEffect(() => {
+    if (!work) return;
+    setElapsed(Math.floor((Date.now() - work.start) / 1000));
+    const t = setInterval(() => setElapsed(Math.floor((Date.now() - work.start) / 1000)), 1000);
+    return () => clearInterval(t);
+  }, [work ? work.start : null]);
+
+  /* reverte a confirmação de descarte após 3 s */
+  useEffect(() => {
+    if (!confirmDiscard) return;
+    const t = setTimeout(() => setConfirmDiscard(false), 3000);
+    return () => clearTimeout(t);
+  }, [confirmDiscard]);
+
+  /* reverte a confirmação de restauração após 3 s */
+  useEffect(() => {
+    if (!confirmReset) return;
+    const t = setTimeout(() => setConfirmReset(false), 3000);
+    return () => clearTimeout(t);
+  }, [confirmReset]);
+
+  const records = computeRecords(history);
+  const streak = calcStreak(history);
+  const weekDone = weekCount(history);
+  const daysLeft = Math.max(0, Math.ceil((DEADLINE - new Date()) / 86400000));
+  const todayDow = new Date().getDay();
+  const todayPlan = todayDow >= 1 && todayDow <= 5 ? PLAN[todayDow - 1] : null;
+
+  /* -------------------- ações -------------------- */
+
+  const startWorkout = day => {
+    const last = history.find(h => h.dayKey === day.key);
+    setWork({
+      dayKey: day.key, num: day.num, title: day.title, groups: day.groups, start: Date.now(),
+      warmup: WARMUP.map(t => ({ t, done: false })),
+      cooldown: COOLDOWN.map(t => ({ t, done: false })),
+      exercises: day.exercises.map(e => {
+        const prevEx = last && last.exercises.find(x => x.name === e.name);
+        return {
+          name: e.name, muscle: e.muscle, target: e.reps, yt: e.yt,
+          sets: Array.from({ length: e.sets }, (_, i) => {
+            const p = prevEx ? prevEx.sets[i] : null;
+            return {
+              prev: p ? fmtKg(p.weight) + ' kg × ' + p.reps : null,
+              prevW: p ? p.weight : '', prevR: p ? p.reps : '',
+              weight: '', reps: '', done: false,
+            };
+          }),
+        };
+      }),
+    });
+    setElapsed(0);
+    setConfirmDiscard(false);
+    setScreen('treino');
+  };
+
+  const updateSet = (ei, si, patch) => setWork(w => ({
+    ...w,
+    exercises: w.exercises.map((e, i) => i !== ei ? e : {
+      ...e, sets: e.sets.map((s, j) => j !== si ? s : { ...s, ...patch }),
+    }),
+  }));
+
+  const toggleSet = (ei, si) => setWork(w => ({
+    ...w,
+    exercises: w.exercises.map((e, i) => i !== ei ? e : {
+      ...e,
+      sets: e.sets.map((s, j) => {
+        if (j !== si) return s;
+        if (!s.done) return { ...s, done: true, weight: s.weight || String(s.prevW || ''), reps: s.reps || String(s.prevR || '') };
+        return { ...s, done: false };
+      }),
+    }),
+  }));
+
+  const addSet = ei => setWork(w => ({
+    ...w,
+    exercises: w.exercises.map((e, i) => i !== ei ? e : {
+      ...e, sets: [...e.sets, { prev: null, prevW: '', prevR: '', weight: '', reps: '', done: false }],
+    }),
+  }));
+
+  const addExercise = libEx => {
+    let prevEx = null;
+    for (const h of history) {
+      const f = h.exercises.find(x => x.name === libEx.name);
+      if (f) { prevEx = f; break; }
+    }
+    setWork(w => ({
+      ...w,
+      exercises: [...w.exercises, {
+        name: libEx.name, muscle: libEx.muscle, target: libEx.reps, yt: libEx.yt,
+        sets: Array.from({ length: 3 }, (_, i) => {
+          const p = prevEx ? prevEx.sets[i] : null;
+          return {
+            prev: p ? fmtKg(p.weight) + ' kg × ' + p.reps : null,
+            prevW: p ? p.weight : '', prevR: p ? p.reps : '',
+            weight: '', reps: '', done: false,
+          };
+        }),
+      }],
+    }));
+    setSheet(false);
+  };
+
+  /* troca um exercício por um equivalente (ex.: equipamento ocupado/indisponível);
+     mantém a quantidade de séries e puxa a referência da última vez que fez o novo exercício */
+  const replaceExercise = (ei, libEx) => {
+    let prevEx = null;
+    for (const h of history) {
+      const f = h.exercises.find(x => x.name === libEx.name);
+      if (f) { prevEx = f; break; }
+    }
+    setWork(w => ({
+      ...w,
+      exercises: w.exercises.map((e, i) => {
+        if (i !== ei) return e;
+        const n = Math.max(1, e.sets.length);
+        return {
+          name: libEx.name, muscle: libEx.muscle, target: libEx.reps, yt: libEx.yt,
+          sets: Array.from({ length: n }, (_, j) => {
+            const p = prevEx ? prevEx.sets[j] : null;
+            return {
+              prev: p ? fmtKg(p.weight) + ' kg × ' + p.reps : null,
+              prevW: p ? p.weight : '', prevR: p ? p.reps : '',
+              weight: '', reps: '', done: false,
+            };
+          }),
+        };
+      }),
+    }));
+    setSwapFor(null);
+  };
+
+  const toggleWarm = (field, i) => setWork(w => ({
+    ...w, [field]: w[field].map((it, j) => j !== i ? it : { ...it, done: !it.done }),
+  }));
+
+  const doneSets = work ? work.exercises.reduce((s, e) => s + e.sets.filter(x => x.done).length, 0) : 0;
+
+  const finish = () => {
+    if (!work || doneSets === 0) return;
+    const recs = computeRecords(history);
+    const exs = work.exercises
+      .map(e => ({
+        name: e.name, muscle: e.muscle,
+        sets: e.sets.filter(s => s.done).map(s => ({ weight: parseFloat(s.weight) || 0, reps: parseInt(s.reps) || 0, done: true })),
+      }))
+      .filter(e => e.sets.length)
+      .map(e => {
+        const top = Math.max(...e.sets.map(s => s.weight));
+        const r = recs[e.name];
+        return { ...e, pr: top > 0 && (!r || top > r.weight) };
+      });
+    const now = new Date();
+    setHistory(h => [{
+      id: 'w' + work.start,
+      dayKey: work.dayKey, num: work.num, title: work.title, groups: work.groups,
+      dateObj: now.toISOString(), date: fmtDate(now),
+      duration: Math.max(1, Math.round(elapsed / 60)),
+      totalSets: exs.reduce((s, e) => s + e.sets.length, 0),
+      exercises: exs,
+    }, ...h]);
+    setWork(null);
+    setElapsed(0);
+    setScreen('historico');
+  };
+
+  const discard = () => {
+    if (!confirmDiscard) { setConfirmDiscard(true); return; }
+    setWork(null);
+    setElapsed(0);
+    setConfirmDiscard(false);
+  };
+
+  const toggleShop = name => setShopDone(d => d.includes(name) ? d.filter(x => x !== name) : [...d, name]);
+
+  const resetDemo = () => {
+    if (!confirmReset) { setConfirmReset(true); return; }
+    setConfirmReset(false);
+    setWork(null);
+    setElapsed(0);
+    setHistory(buildSeedHistory());
+  };
+
+  /* -------------------- blocos de UI -------------------- */
+
+  const TopBar = () => (
+    <div className="flex items-center justify-between pt-4 pb-3">
+      <div className="flex items-center gap-2">
+        <div className="w-1.5 h-7 bg-electric skew-x-[-12deg]"></div>
+        <span className="text-2xl font-extrabold italic tracking-wide leading-none">FORJA</span>
+      </div>
+      <div className="flex items-center gap-1.5 bg-card border border-line rounded-md px-2.5 py-1.5 text-sm">
+        <I n="calendar" c="w-4 h-4 text-electric" />
+        <span className="text-slate-300 uppercase tracking-wider">Meta 21/10/2026</span>
+        <span className="text-electric font-bold">· {daysLeft}d</span>
+      </div>
+    </div>
+  );
+
+  /* ---------- PAINEL ---------- */
+
+  const renderPainel = () => {
+    const prNames = ['Supino reto com barra', 'Agachamento livre', 'Levantamento terra'];
+    return (
+      <div className="fade-anim">
+        <TopBar />
+        <div className="bg-card border border-line rounded-lg px-4 py-3 mb-4 flex items-center justify-between">
+          <div>
+            <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Peso atual → alvo</div>
+            <div className="text-xl font-bold">{WEIGHT_NOW} kg <span className="text-electric">→</span> {WEIGHT_TARGET} kg</div>
+          </div>
+          <div className="text-right">
+            <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Objetivo</div>
+            <div className="text-lg font-bold text-electric uppercase italic">+ Massa magra</div>
+          </div>
+        </div>
+
+        {/* Estatísticas */}
+        <div className="grid grid-cols-3 gap-3 mb-6">
+          <div className="bg-card border border-line rounded-lg p-3 text-center">
+            <div className="flex justify-center text-orange-400 mb-1"><I n="flame" c="w-5 h-5" /></div>
+            <div className="text-3xl font-extrabold leading-none">{streak}</div>
+            <div className="text-[11px] uppercase tracking-[0.15em] text-slate-400 mt-1">Sequência</div>
+          </div>
+          <div className="bg-card border border-line rounded-lg p-3 text-center">
+            <div className="flex justify-center text-electric mb-1"><I n="dumbbell" c="w-5 h-5" /></div>
+            <div className="text-3xl font-extrabold leading-none">{weekDone}<span className="text-slate-500 text-xl">/5</span></div>
+            <div className="text-[11px] uppercase tracking-[0.15em] text-slate-400 mt-1">Na semana</div>
+          </div>
+          <div className="bg-card border border-line rounded-lg p-3 text-center">
+            <div className="flex justify-center text-emerald-400 mb-1"><I n="check" c="w-5 h-5" /></div>
+            <div className="text-3xl font-extrabold leading-none">{history.length}</div>
+            <div className="text-[11px] uppercase tracking-[0.15em] text-slate-400 mt-1">Total</div>
+          </div>
+        </div>
+
+        {/* Acesso rápido aos dias */}
+        <h2 className="text-sm uppercase tracking-[0.2em] text-slate-400 mb-2">Iniciar treino</h2>
+        <div className="space-y-2 mb-6">
+          {PLAN.map(day => {
+            const isToday = todayPlan && todayPlan.key === day.key;
+            return (
+              <button
+                key={day.key}
+                onClick={() => (work ? setScreen('treino') : startWorkout(day))}
+                className={'w-full flex items-center gap-3 bg-card border rounded-lg px-4 py-3 text-left transition-colors ' + (isToday ? 'border-electric' : 'border-line hover:border-slate-500')}
+              >
+                <div className={'px-2 py-1 rounded text-xs font-extrabold tracking-wider ' + (isToday ? 'bg-electric text-white' : 'bg-electricdim text-electric')}>{day.num}</div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-lg font-bold uppercase leading-tight flex items-center gap-2">
+                    {day.title}
+                    {isToday && <span className="text-[10px] bg-electric/15 text-electric border border-electric/40 rounded px-1.5 py-0.5 tracking-[0.15em]">HOJE</span>}
+                  </div>
+                  <div className="text-sm text-slate-400 truncate">{day.groups} · {day.wd}</div>
+                </div>
+                <I n={work ? 'chevron' : 'play'} c="w-5 h-5 text-electric shrink-0" />
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Plano de refeições */}
+        <h2 className="text-sm uppercase tracking-[0.2em] text-slate-400 mb-2">Plano de refeições</h2>
+        <div className="bg-card border border-line rounded-lg px-4 py-3 mb-2 flex items-center justify-between">
+          <div>
+            <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Meta diária</div>
+            <div className="text-xl font-extrabold">~3.000 <span className="text-sm font-bold text-slate-400">kcal</span></div>
+          </div>
+          <div className="text-right">
+            <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Proteína</div>
+            <div className="text-xl font-extrabold text-emerald-400">~175 g <span className="text-sm font-bold text-slate-400">/ dia</span></div>
+          </div>
+        </div>
+        <div className="grid grid-cols-7 gap-1.5 mb-2">
+          {MEALS.map((d, i) => {
+            const isTodayMeal = i === (new Date().getDay() + 6) % 7;
+            return (
+              <button
+                key={d.d}
+                onClick={() => setMealDay(i)}
+                className={'py-1.5 rounded-md text-sm font-extrabold uppercase tracking-wide border ' + (mealDay === i ? 'bg-electric text-white border-electric' : isTodayMeal ? 'bg-card text-electric border-electric/50' : 'bg-card text-slate-400 border-line')}
+              >
+                {d.d}
+              </button>
+            );
+          })}
+        </div>
+        <div className="bg-card border border-line rounded-lg p-4 mb-2">
+          {MEALS[mealDay].meals.map(m => (
+            <div key={m.t} className="flex items-start justify-between gap-3 py-2.5 border-b border-line/60 first:pt-0 last:border-0 last:pb-0">
+              <div className="min-w-0">
+                <div className="text-[10px] uppercase tracking-[0.18em] text-electric font-bold">{m.t}</div>
+                <div className="text-base leading-snug text-slate-200">{m.desc}</div>
+              </div>
+              <div className="text-right shrink-0">
+                <div className="text-base font-extrabold leading-tight">{m.kcal}</div>
+                <div className="text-xs text-slate-400">kcal · {m.p} g P</div>
+              </div>
+            </div>
+          ))}
+          <div className="flex items-baseline justify-between pt-3 mt-1 border-t border-line">
+            <span className="text-xs uppercase tracking-[0.18em] text-slate-400 font-bold">Total do dia</span>
+            <span className="text-base font-extrabold">{MEALS[mealDay].meals.reduce((s, m) => s + m.kcal, 0).toLocaleString('pt-BR')} kcal · {MEALS[mealDay].meals.reduce((s, m) => s + m.p, 0)} g P</span>
+          </div>
+        </div>
+        {/* Lista de compras */}
+        <div className="bg-card border border-line rounded-lg mb-2 overflow-hidden">
+          <button onClick={() => setShopOpen(o => !o)} className="w-full flex items-center justify-between px-4 py-3">
+            <span className="flex items-center gap-2 text-sm uppercase tracking-[0.18em] font-bold text-slate-200">
+              <I n="cart" c="w-4 h-4 text-electric" /> Lista de compras da semana
+            </span>
+            <span className="flex items-center gap-2 text-sm text-slate-400 tabular-nums">
+              {shopDone.length}/{SHOP_TOTAL}
+              <I n="chevron" c={'w-4 h-4 transition-transform ' + (shopOpen ? 'rotate-90' : '')} />
+            </span>
+          </button>
+          {shopOpen && (
+            <div className="px-4 pb-4">
+              {SHOPPING.map(sec => (
+                <div key={sec.sec} className="mb-3 last:mb-0">
+                  <div className="text-[11px] uppercase tracking-[0.2em] text-electric font-bold mb-1.5">{sec.sec}</div>
+                  <div className="space-y-1">
+                    {sec.items.map(it => {
+                      const done = shopDone.includes(it.n);
+                      return (
+                        <button key={it.n} onClick={() => toggleShop(it.n)} className="w-full flex items-center gap-2.5 text-left py-0.5">
+                          <span className={'w-5 h-5 rounded border flex items-center justify-center shrink-0 ' + (done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-line text-transparent')}>
+                            <I n="check" c="w-3.5 h-3.5" />
+                          </span>
+                          <span className={'flex-1 text-base leading-snug ' + (done ? 'text-slate-500 line-through' : 'text-slate-200')}>{it.n}</span>
+                          <span className={'text-sm shrink-0 ' + (done ? 'text-slate-600 line-through' : 'text-slate-400')}>{it.q}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+              {shopDone.length > 0 && (
+                <button onClick={() => setShopDone([])} className="mt-3 w-full border border-dashed border-line rounded-md py-2 text-xs uppercase tracking-[0.15em] text-slate-400 active:text-electric active:border-electric">
+                  Desmarcar tudo (nova semana)
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        <p className="text-xs text-slate-500 mb-6 leading-relaxed">Compras: ~R$ 450–550/semana — dentro do orçamento de R$ 1.000, com folga para whey/creatina e as refeições livres do fim de semana. Dica: prepare frango, arroz e feijão em lote no domingo.</p>
+
+        {/* Recordes pessoais */}
+        <h2 className="text-sm uppercase tracking-[0.2em] text-slate-400 mb-2">Recordes pessoais</h2>
+        <div className="space-y-2">
+          {prNames.map(name => {
+            const r = records[name];
+            if (!r) return null;
+            return (
+              <div key={name} className="flex items-center gap-3 bg-card border border-line rounded-lg px-4 py-3">
+                <div className="text-amber-400"><I n="trophy" c="w-6 h-6" /></div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-base font-bold uppercase leading-tight truncate">{name}</div>
+                  <div className="text-sm text-slate-400">{r.reps} reps · {r.date}</div>
+                </div>
+                <div className="text-2xl font-extrabold text-electric whitespace-nowrap">{fmtKg(r.weight)} kg</div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="text-center mt-6">
+          <p className="text-xs text-slate-500 tracking-wide mb-2">Protótipo · dados salvos neste navegador (localStorage)</p>
+          <button
+            onClick={resetDemo}
+            className={'text-xs uppercase tracking-[0.15em] border rounded-md px-3 py-1.5 ' + (confirmReset ? 'bg-red-500 text-white border-red-500' : 'border-line text-slate-400 active:border-electric active:text-electric')}
+          >
+            {confirmReset ? 'Confirmar restauração?' : 'Restaurar dados de demonstração'}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  /* ---------- TREINO ---------- */
+
+  const renderTreino = () => {
+    if (!work) {
+      return (
+        <div className="fade-anim">
+          <TopBar />
+          <h1 className="text-3xl font-extrabold uppercase italic mb-1">Treino</h1>
+          <p className="text-slate-400 mb-4">Selecione o treino de hoje para começar o registro.</p>
+          <div className="space-y-2">
+            {PLAN.map(day => {
+              const isToday = todayPlan && todayPlan.key === day.key;
+              return (
+                <button
+                  key={day.key}
+                  onClick={() => startWorkout(day)}
+                  className={'w-full flex items-center gap-3 bg-card border rounded-lg px-4 py-3 text-left ' + (isToday ? 'border-electric' : 'border-line hover:border-slate-500')}
+                >
+                  <div className={'px-2 py-1 rounded text-xs font-extrabold tracking-wider ' + (isToday ? 'bg-electric text-white' : 'bg-electricdim text-electric')}>{day.num}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-lg font-bold uppercase leading-tight flex items-center gap-2">
+                      {day.title}
+                      {isToday && <span className="text-[10px] bg-electric/15 text-electric border border-electric/40 rounded px-1.5 py-0.5 tracking-[0.15em]">HOJE</span>}
+                    </div>
+                    <div className="text-sm text-slate-400 truncate">{day.groups}</div>
+                  </div>
+                  <I n="play" c="w-5 h-5 text-electric shrink-0" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    const dateLong = cap(new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }));
+
+    return (
+      <div className="fade-anim">
+        {/* Cabeçalho fixo: data, cronômetro, finalizar/descartar */}
+        <div className="sticky top-0 z-30 bg-ink/95 backdrop-blur border-b border-line -mx-4 px-4 pt-4 pb-3 mb-4">
+          <div className="flex items-center justify-between mb-2">
+            <div>
+              <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">{dateLong}</div>
+              <div className="text-xl font-extrabold uppercase italic leading-tight">{work.num} · {work.title}</div>
+            </div>
+            <div className="flex items-center gap-1.5 bg-card border border-line rounded-md px-3 py-2">
+              <I n="timer" c="w-4 h-4 text-electric" />
+              <span className="text-xl font-extrabold tabular-nums text-electric">{fmtElapsed(elapsed)}</span>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={finish}
+              disabled={doneSets === 0}
+              className={'flex-1 rounded-md py-2 text-base font-extrabold uppercase tracking-widest ' + (doneSets > 0 ? 'bg-electric text-white active:bg-blue-600' : 'bg-card text-slate-500 border border-line')}
+            >
+              Finalizar ({doneSets} séries)
+            </button>
+            <button
+              onClick={discard}
+              className={'px-4 rounded-md py-2 text-base font-bold uppercase tracking-wider border ' + (confirmDiscard ? 'bg-red-500 text-white border-red-500' : 'border-red-500/50 text-red-400')}
+            >
+              {confirmDiscard ? 'Confirmar?' : 'Descartar'}
+            </button>
+          </div>
+        </div>
+
+        {/* Aquecimento */}
+        <div className="bg-card border border-line rounded-lg p-4 mb-4">
+          <h3 className="text-sm uppercase tracking-[0.2em] text-orange-400 font-bold mb-2">Aquecimento</h3>
+          <div className="space-y-1.5">
+            {work.warmup.map((it, i) => (
+              <button key={i} onClick={() => toggleWarm('warmup', i)} className="w-full flex items-center gap-2.5 text-left">
+                <span className={'w-5 h-5 rounded border flex items-center justify-center shrink-0 ' + (it.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-line text-transparent')}>
+                  <I n="check" c="w-3.5 h-3.5" />
+                </span>
+                <span className={'text-base ' + (it.done ? 'text-slate-500 line-through' : 'text-slate-200')}>{it.t}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Exercícios */}
+        <div className="space-y-4">
+          {work.exercises.map((e, ei) => (
+            <div key={ei} className="bg-card border border-line rounded-lg p-4">
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <div className="min-w-0">
+                  <div className="text-lg font-bold uppercase leading-tight">{e.name}</div>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-[11px] uppercase tracking-wider bg-electricdim text-electric rounded px-1.5 py-0.5">{e.muscle}</span>
+                    <span className="text-sm text-slate-400">alvo: {fmtTarget(e.target)}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    onClick={() => setSwapFor(ei)}
+                    aria-label={'Trocar ' + e.name + ' por equivalente'}
+                    className="flex items-center gap-1.5 border border-line rounded-md px-2.5 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-300 active:border-electric active:text-electric"
+                  >
+                    <I n="swap" c="w-3.5 h-3.5" /> Trocar
+                  </button>
+                  {e.yt && (
+                    <button
+                      onClick={() => setVideo({ name: e.name, url: e.yt })}
+                      className={'flex items-center gap-1.5 border rounded-md px-2.5 py-1.5 text-xs font-bold uppercase tracking-wider ' + (video && video.url === e.yt ? 'bg-red-500 border-red-500 text-white' : 'border-red-500/50 text-red-400 active:bg-red-500/10')}
+                    >
+                      <I n="play" c="w-3.5 h-3.5" /> Técnica
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Tabela de séries */}
+              <div className="grid grid-cols-[2.2rem_1fr_4.2rem_4.2rem_2.6rem] gap-x-2 gap-y-1.5 items-center">
+                <div className="text-[10px] uppercase tracking-[0.15em] text-slate-500">Série</div>
+                <div className="text-[10px] uppercase tracking-[0.15em] text-slate-500">Anterior</div>
+                <div className="text-[10px] uppercase tracking-[0.15em] text-slate-500 text-center">Kg</div>
+                <div className="text-[10px] uppercase tracking-[0.15em] text-slate-500 text-center">Reps</div>
+                <div></div>
+                {e.sets.map((s, si) => (
+                  <React.Fragment key={si}>
+                    <div className={'h-9 flex items-center justify-center rounded-md text-base font-extrabold ' + (s.done ? 'bg-emerald-500/15 text-emerald-300' : 'bg-panel text-slate-300')}>{si + 1}</div>
+                    <div className={'h-9 flex items-center rounded-md px-2 text-sm ' + (s.done ? 'bg-emerald-500/10 text-emerald-300/70' : 'bg-panel text-slate-500')}>{s.prev || '—'}</div>
+                    <input
+                      type="text" inputMode="decimal" placeholder={s.prevW !== '' ? String(s.prevW) : '0'}
+                      value={s.weight}
+                      onChange={ev => updateSet(ei, si, { weight: ev.target.value })}
+                      className={'h-9 w-full text-center text-base font-bold rounded-md border outline-none ' + (s.done ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200' : 'bg-panel border-line focus:border-electric text-slate-100')}
+                    />
+                    <input
+                      type="text" inputMode="numeric" placeholder={s.prevR !== '' ? String(s.prevR) : '0'}
+                      value={s.reps}
+                      onChange={ev => updateSet(ei, si, { reps: ev.target.value })}
+                      className={'h-9 w-full text-center text-base font-bold rounded-md border outline-none ' + (s.done ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200' : 'bg-panel border-line focus:border-electric text-slate-100')}
+                    />
+                    <button
+                      onClick={() => toggleSet(ei, si)}
+                      aria-label={'Concluir série ' + (si + 1)}
+                      className={'h-9 w-full flex items-center justify-center rounded-md border ' + (s.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'bg-panel border-line text-slate-500 active:border-electric')}
+                    >
+                      <I n="check" c="w-5 h-5" />
+                    </button>
+                  </React.Fragment>
+                ))}
+              </div>
+
+              <button onClick={() => addSet(ei)} className="mt-3 w-full flex items-center justify-center gap-1.5 border border-dashed border-line rounded-md py-2 text-sm uppercase tracking-widest text-slate-400 active:text-electric active:border-electric">
+                <I n="plus" c="w-4 h-4" /> Adicionar série
+              </button>
+            </div>
+          ))}
+        </div>
+
+        {/* Adicionar exercício */}
+        <button onClick={() => setSheet(true)} className="mt-4 w-full flex items-center justify-center gap-2 bg-electricdim border border-electric/40 text-electric rounded-lg py-3 text-base font-extrabold uppercase tracking-widest">
+          <I n="plus" c="w-5 h-5" /> Adicionar exercício
+        </button>
+
+        {/* Volta à calma */}
+        <div className="bg-card border border-line rounded-lg p-4 mt-4">
+          <h3 className="text-sm uppercase tracking-[0.2em] text-sky-400 font-bold mb-2">Volta à calma</h3>
+          <div className="space-y-1.5">
+            {work.cooldown.map((it, i) => (
+              <button key={i} onClick={() => toggleWarm('cooldown', i)} className="w-full flex items-center gap-2.5 text-left">
+                <span className={'w-5 h-5 rounded border flex items-center justify-center shrink-0 ' + (it.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-line text-transparent')}>
+                  <I n="check" c="w-3.5 h-3.5" />
+                </span>
+                <span className={'text-base ' + (it.done ? 'text-slate-500 line-through' : 'text-slate-200')}>{it.t}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Finalizar (rodapé) */}
+        <div className="flex gap-2 mt-5">
+          <button
+            onClick={finish}
+            disabled={doneSets === 0}
+            className={'flex-1 rounded-lg py-3.5 text-lg font-extrabold uppercase tracking-widest ' + (doneSets > 0 ? 'bg-electric text-white active:bg-blue-600' : 'bg-card text-slate-500 border border-line')}
+          >
+            Finalizar treino
+          </button>
+          <button
+            onClick={discard}
+            className={'px-5 rounded-lg py-3.5 text-lg font-bold uppercase tracking-wider border ' + (confirmDiscard ? 'bg-red-500 text-white border-red-500' : 'border-red-500/50 text-red-400')}
+          >
+            {confirmDiscard ? 'Confirmar?' : 'Descartar'}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  /* ---------- HISTÓRICO ---------- */
+
+  const renderHistorico = () => (
+    <div className="fade-anim">
+      <TopBar />
+      <h1 className="text-3xl font-extrabold uppercase italic mb-1">Histórico</h1>
+      <p className="text-slate-400 mb-4">{history.length} treinos registrados · <span className="text-amber-400">troféu</span> = recorde pessoal na sessão</p>
+      <div className="space-y-3">
+        {history.map(h => (
+          <div key={h.id} className="bg-card border border-line rounded-lg p-4">
+            <div className="flex items-start justify-between gap-2 mb-1.5">
+              <div>
+                <div className="text-lg font-extrabold uppercase leading-tight">{h.num} · {h.title}</div>
+                <div className="text-sm text-slate-400">{h.groups}</div>
+              </div>
+              <div className="text-right shrink-0">
+                <div className="text-base font-bold text-slate-200">{h.date}</div>
+                <div className="text-sm text-slate-400">{h.duration} min · {h.totalSets} séries</div>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5 mt-2.5">
+              {h.exercises.map((e, i) => (
+                <span
+                  key={i}
+                  className={'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-sm leading-none ' + (e.pr ? 'border-amber-400/60 bg-amber-400/10 text-amber-300' : 'border-line bg-panel text-slate-300')}
+                >
+                  {e.pr && <I n="trophy" c="w-3.5 h-3.5" />}
+                  {e.name}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  /* ---------- PROGRESSO ---------- */
+
+  const renderProgresso = () => {
+    const vols = volumeByMuscle(history);
+    const maxVol = vols.length ? vols[0][1] : 1;
+    return (
+      <div className="fade-anim">
+        <TopBar />
+        <h1 className="text-3xl font-extrabold uppercase italic mb-1">Progresso</h1>
+        <p className="text-slate-400 mb-4">Volume de carga e evolução por exercício</p>
+
+        {/* Volume semanal por grupo muscular */}
+        <div className="bg-card border border-line rounded-lg p-4 mb-5">
+          <h3 className="text-sm uppercase tracking-[0.2em] text-slate-400 font-bold mb-3">Volume semanal por grupo muscular <span className="normal-case tracking-normal text-slate-500">(últimos 7 dias)</span></h3>
+          {vols.map(([m, v]) => (
+            <div key={m} className="mb-3 last:mb-0">
+              <div className="flex justify-between items-baseline mb-1">
+                <span className="text-base font-bold uppercase tracking-wide">{m}</span>
+                <span className="text-sm text-slate-400 tabular-nums">{fmtKg(Math.round(v))} kg</span>
+              </div>
+              <div className="h-3.5 bg-panel border border-line rounded-sm overflow-hidden">
+                <div className="h-full bg-gradient-to-r from-electric to-sky-400" style={{ width: Math.max(4, (v / maxVol) * 100) + '%' }}></div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Tendência por exercício */}
+        <h3 className="text-sm uppercase tracking-[0.2em] text-slate-400 font-bold mb-2">Tendência de carga por exercício</h3>
+        <div className="space-y-3">
+          {KEY_LIFTS.map(name => {
+            const data = seriesFor(name, history);
+            if (data.length < 2) return null;
+            const r = records[name];
+            const delta = data[data.length - 1].top - data[0].top;
+            return (
+              <div key={name} className="bg-card border border-line rounded-lg p-4">
+                <div className="flex items-start justify-between gap-3 mb-2">
+                  <div className="min-w-0">
+                    <div className="text-base font-bold uppercase leading-tight truncate">{name}</div>
+                    <div className="text-sm text-slate-400">{data.length} sessões · {delta >= 0 ? '+' : ''}{fmtKg(delta)} kg no período</div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-[10px] uppercase tracking-[0.18em] text-amber-400 flex items-center gap-1 justify-end"><I n="trophy" c="w-3.5 h-3.5" /> PR atual</div>
+                    <div className="text-2xl font-extrabold text-electric leading-tight">{r ? fmtKg(r.weight) : '—'} kg</div>
+                  </div>
+                </div>
+                <Spark data={data} />
+                <div className="flex justify-between text-xs text-slate-500 mt-1">
+                  <span>{data[0].date}</span>
+                  <span>{data[data.length - 1].date}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  /* -------------------- layout raiz -------------------- */
+
+  const NAV = [
+    { k: 'painel', label: 'Painel', icon: 'grid' },
+    { k: 'treino', label: 'Treino', icon: 'dumbbell' },
+    { k: 'historico', label: 'Histórico', icon: 'clock' },
+    { k: 'progresso', label: 'Progresso', icon: 'trend' },
+  ];
+
+  return (
+    <div className="min-h-screen">
+      <div className="max-w-md mx-auto px-4 pb-32">
+        {screen === 'painel' && renderPainel()}
+        {screen === 'treino' && renderTreino()}
+        {screen === 'historico' && renderHistorico()}
+        {screen === 'progresso' && renderProgresso()}
+      </div>
+
+      {/* Chip de treino em andamento */}
+      {work && screen !== 'treino' && !video && (
+        <button
+          onClick={() => setScreen('treino')}
+          style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom, 0px))' }}
+          className="fixed left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-electric text-white rounded-full pl-3 pr-4 py-2 shadow-lg shadow-electric/30 text-sm font-extrabold uppercase tracking-widest"
+        >
+          <I n="timer" c="w-4 h-4" /> Em andamento · {fmtElapsed(elapsed)}
+        </button>
+      )}
+
+      {/* Mini-player flutuante (estilo picture-in-picture, dentro do app) */}
+      {video && (
+        <div style={{ bottom: 'calc(4rem + env(safe-area-inset-bottom, 0px))' }} className="fixed inset-x-0 z-40 px-3 pb-2 pointer-events-none">
+          <div className="max-w-md mx-auto pointer-events-auto bg-panel border border-line rounded-xl overflow-hidden shadow-2xl shadow-black/70">
+            <div className="flex items-center justify-between gap-2 pl-3 pr-1.5 py-1.5 border-b border-line">
+              <span className="flex items-center gap-1.5 min-w-0 text-xs uppercase tracking-[0.15em] font-bold text-slate-300">
+                <I n="play" c="w-3.5 h-3.5 text-red-400 shrink-0" />
+                <span className="truncate">{video.name}</span>
+              </span>
+              <span className="flex items-center gap-1 shrink-0">
+                <a
+                  href={video.url} target="_blank" rel="noopener noreferrer"
+                  className="text-[10px] uppercase tracking-[0.15em] font-bold text-slate-400 border border-line rounded px-2 py-1 active:text-electric"
+                >
+                  YouTube
+                </a>
+                <button onClick={() => setVideo(null)} aria-label="Fechar vídeo" className="p-1.5 text-slate-400 active:text-white">
+                  <I n="x" c="w-4 h-4" />
+                </button>
+              </span>
+            </div>
+            <div className="aspect-video bg-black">
+              {window.location.protocol === 'file:' ? (
+                <div className="w-full h-full flex flex-col items-center justify-center gap-3 px-6 text-center">
+                  <p className="text-sm text-slate-400 leading-snug">O player embutido do YouTube não funciona com o app aberto como arquivo local (erro 153). Sirva o app por HTTP ou assista direto no YouTube.</p>
+                  <a
+                    href={video.url} target="_blank" rel="noopener noreferrer"
+                    className="flex items-center gap-2 bg-red-600 text-white rounded-md px-4 py-2 text-sm font-extrabold uppercase tracking-wider"
+                  >
+                    <I n="play" c="w-4 h-4" /> Abrir no YouTube
+                  </a>
+                </div>
+              ) : (
+                <iframe
+                  key={video.url}
+                  src={ytEmbed(video.url)}
+                  title={video.name}
+                  className="w-full h-full"
+                  frameBorder="0"
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                  allowFullScreen
+                ></iframe>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bottom sheet: adicionar exercício */}
+      {sheet && (
+        <div className="fixed inset-0 z-50">
+          <div className="absolute inset-0 bg-black/70 fade-anim" onClick={() => setSheet(false)}></div>
+          <div className="absolute bottom-0 inset-x-0 max-w-md mx-auto bg-panel border-t border-x border-line rounded-t-2xl sheet-anim max-h-[72vh] flex flex-col">
+            <div className="p-4 pb-2 border-b border-line flex items-center justify-between shrink-0">
+              <div>
+                <div className="w-10 h-1 bg-line rounded-full mx-auto absolute left-1/2 -translate-x-1/2 top-2"></div>
+                <h3 className="text-xl font-extrabold uppercase italic mt-1">Adicionar exercício</h3>
+              </div>
+              <button onClick={() => setSheet(false)} className="p-2 text-slate-400" aria-label="Fechar"><I n="x" c="w-5 h-5" /></button>
+            </div>
+            <div className="overflow-y-auto no-scrollbar p-4 pt-2">
+              {Object.entries(LIB).map(([muscle, list]) => (
+                <div key={muscle} className="mb-3">
+                  <div className="text-[11px] uppercase tracking-[0.2em] text-electric font-bold mb-1.5">{muscle}</div>
+                  <div className="space-y-1.5">
+                    {list.map(e => (
+                      <button key={e.name} onClick={() => addExercise(e)} className="w-full flex items-center justify-between bg-card border border-line rounded-md px-3 py-2.5 text-left active:border-electric">
+                        <div>
+                          <div className="text-base font-bold leading-tight">{e.name}</div>
+                          <div className="text-sm text-slate-400">alvo: {fmtTarget(e.reps)}</div>
+                        </div>
+                        <I n="plus" c="w-5 h-5 text-electric shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bottom sheet: trocar exercício por equivalente */}
+      {swapFor !== null && work && work.exercises[swapFor] && (() => {
+        const cur = work.exercises[swapFor];
+        const sameMuscle = (LIB[cur.muscle] || []).filter(e => e.name !== cur.name);
+        const otherGroups = Object.entries(LIB)
+          .filter(([mu]) => mu !== cur.muscle)
+          .map(([mu, list]) => [mu, list.filter(e => e.name !== cur.name)])
+          .filter(([, list]) => list.length);
+        const Item = ({ e, accent }) => (
+          <button onClick={() => replaceExercise(swapFor, e)} className="w-full flex items-center justify-between bg-card border border-line rounded-md px-3 py-2.5 text-left active:border-electric">
+            <div>
+              <div className="text-base font-bold leading-tight">{e.name}</div>
+              <div className="text-sm text-slate-400">alvo: {fmtTarget(e.reps)}</div>
+            </div>
+            <I n="swap" c={'w-5 h-5 shrink-0 ' + (accent ? 'text-electric' : 'text-slate-500')} />
+          </button>
+        );
+        return (
+          <div className="fixed inset-0 z-50">
+            <div className="absolute inset-0 bg-black/70 fade-anim" onClick={() => setSwapFor(null)}></div>
+            <div className="absolute bottom-0 inset-x-0 max-w-md mx-auto bg-panel border-t border-x border-line rounded-t-2xl sheet-anim max-h-[80vh] flex flex-col">
+              <div className="p-4 pb-3 border-b border-line shrink-0 relative">
+                <div className="w-10 h-1 bg-line rounded-full mx-auto absolute left-1/2 -translate-x-1/2 top-2"></div>
+                <div className="flex items-start justify-between gap-2 mt-1">
+                  <div className="min-w-0">
+                    <h3 className="text-xl font-extrabold uppercase italic leading-tight">Trocar exercício</h3>
+                    <p className="text-sm text-slate-400 leading-snug mt-0.5">Sem o equipamento de <span className="text-slate-200 font-bold">{cur.name}</span>? Escolha um equivalente — mantemos o nº de séries.</p>
+                  </div>
+                  <button onClick={() => setSwapFor(null)} className="p-2 text-slate-400 shrink-0" aria-label="Fechar"><I n="x" c="w-5 h-5" /></button>
+                </div>
+              </div>
+              <div className="overflow-y-auto no-scrollbar p-4 pt-3">
+                <div className="text-[11px] uppercase tracking-[0.2em] text-electric font-bold mb-1.5">Equivalentes · {cur.muscle}</div>
+                <div className="space-y-1.5 mb-4">
+                  {sameMuscle.length
+                    ? sameMuscle.map(e => <Item key={e.name} e={e} accent />)
+                    : <p className="text-sm text-slate-500">Nenhum outro exercício de {cur.muscle} na biblioteca. Escolha abaixo.</p>}
+                </div>
+                <div className="text-[11px] uppercase tracking-[0.2em] text-slate-500 font-bold mb-1.5">Outros grupos</div>
+                {otherGroups.map(([mu, list]) => (
+                  <div key={mu} className="mb-3">
+                    <div className="text-[11px] uppercase tracking-[0.15em] text-slate-400 font-bold mb-1.5">{mu}</div>
+                    <div className="space-y-1.5">
+                      {list.map(e => <Item key={e.name} e={e} />)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Navegação inferior */}
+      <nav className="fixed bottom-0 inset-x-0 z-40 bg-panel/95 backdrop-blur border-t border-line">
+        <div className="max-w-md mx-auto grid grid-cols-4">
+          {NAV.map(item => {
+            const active = screen === item.k;
+            return (
+              <button key={item.k} onClick={() => setScreen(item.k)} className="relative flex flex-col items-center gap-1 pt-2.5 pb-3">
+                {active && <span className="absolute top-0 inset-x-6 h-0.5 bg-electric"></span>}
+                <span className={active ? 'text-electric' : 'text-slate-500'}><I n={item.icon} c="w-5 h-5" /></span>
+                <span className={'text-[10px] uppercase tracking-[0.18em] ' + (active ? 'text-electric font-bold' : 'text-slate-500')}>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+<script>
+  // Registro do service worker (PWA) — exige contexto seguro: https ou localhost
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>

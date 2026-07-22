@@ -1,0 +1,43 @@
+# === Firebase Hosting ===
+# Pasta gerada pelo deploy.ps1 (cópia do prototipo-app.html + estáticos) — nunca editar direto
+/public/
+# Cache e logs do Firebase CLI
+/.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+*.log
+
+# === Dados pessoais (não versionar) ===
+progresso.md
+
+# === Segredos / ambiente ===
+.env
+.env.*
+*.local
+serviceAccountKey.json
+
+# === Node (caso adicione tooling no futuro) ===
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# === Sistema operacional ===
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# === Editores / IDEs ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
