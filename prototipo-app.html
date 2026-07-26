@@ -74,23 +74,7 @@ const YT = id => id ? 'https://www.youtube.com/watch?v=' + id : null;
 function ex(name, muscle, sets, reps, base, yt) { return { name, muscle, sets, reps, base, yt: YT(yt) }; }
 
 const PLAN = [
-  { key: 'd1', dow: 1, num: 'DIA 1', title: 'Push', groups: 'Peito · Ombros · Tríceps', wd: 'Seg', exercises: [
-    ex('Supino reto com barra', 'Peito', 4, '6–8', 60, 'pCPyqW60Wuk'),
-    ex('Supino inclinado com halteres', 'Peito', 3, '8–10', 22, 'rCPwrZkrVVQ'),
-    ex('Desenvolvimento com halteres', 'Ombros', 3, '8–10', 20, 'V7rw4dRMw2M'),
-    ex('Elevação lateral', 'Ombros', 3, '12–15', 10, 'jannLx4RxKo'),
-    ex('Tríceps na polia (corda)', 'Tríceps', 3, '10–12', 25, '7le1JRUUagM'),
-    ex('Tríceps francês', 'Tríceps', 2, '10–12', 12, 'OSh8eiuH8eY'),
-  ]},
-  { key: 'd2', dow: 2, num: 'DIA 2', title: 'Pull', groups: 'Costas · Bíceps', wd: 'Ter', exercises: [
-    ex('Puxada na frente', 'Costas', 4, '6–10', 55, 'McG4JmeDa3M'),
-    ex('Remada curvada com barra', 'Costas', 4, '8–10', 50, 'VJHBEy2duVc'),
-    ex('Remada baixa sentado', 'Costas', 3, '10–12', 45, 'WxkMoxuMSho'),
-    ex('Face pull', 'Ombros', 3, '12–15', 20, 'kYMTJAx_dTM'),
-    ex('Rosca direta com barra', 'Bíceps', 3, '8–10', 30, 'Et1wgGMGW8w'),
-    ex('Rosca martelo', 'Bíceps', 2, '10–12', 12, '4-dSvYwu9yI'),
-  ]},
-  { key: 'd3', dow: 3, num: 'DIA 3', title: 'Pernas', groups: 'Quadríceps · Posteriores · Panturrilhas', wd: 'Qua', exercises: [
+  { key: 'd3', dow: 1, num: 'DIA 1', title: 'Pernas', groups: 'Quadríceps · Posteriores · Panturrilhas', wd: 'Seg', exercises: [
     ex('Agachamento livre', 'Quadríceps', 4, '6–8', 80, '3Y2U3Agkvbs'),
     ex('Leg press 45°', 'Quadríceps', 3, '10–12', 160, '78mCZPObzug'),
     ex('Stiff (terra romeno)', 'Posteriores', 3, '8–10', 60, '-9LSaXZJUXc'),
@@ -98,21 +82,37 @@ const PLAN = [
     ex('Mesa flexora', 'Posteriores', 3, '10–12', 35, '8Nat6GRiEoc'),
     ex('Panturrilha em pé', 'Panturrilhas', 4, '12–15', 60, 'tPiLhI7TkLE'),
   ]},
-  { key: 'd4', dow: 4, num: 'DIA 4', title: 'Upper', groups: 'Peito · Costas · Ombros · Braços', wd: 'Qui', exercises: [
-    ex('Supino inclinado com barra', 'Peito', 4, '8–10', 50, 'TIMRYQKVvDk'),
-    ex('Remada unilateral (serrote)', 'Costas', 4, '8–10', 26, 'WrF-rpwax4k'),
-    ex('Desenvolvimento militar em pé', 'Ombros', 3, '8–10', 35, 'ZD3-TjUdiUo'),
-    ex('Crucifixo no peck deck', 'Peito', 3, '12–15', 45, '3Fc7Ss6rGPU'),
-    ex('Rosca alternada com halteres', 'Bíceps', 3, '10–12', 12, 'G6feTR1uIG4'),
-    ex('Tríceps em paralelas', 'Tríceps', 3, '10–12', 10, 'bk6UHwIuOiM'),
+  { key: 'd1', dow: 2, num: 'DIA 2', title: 'Push', groups: 'Peito · Ombros · Tríceps', wd: 'Ter', exercises: [
+    ex('Supino reto com barra', 'Peito', 4, '6–8', 60, 'pCPyqW60Wuk'),
+    ex('Supino inclinado com halteres', 'Peito', 3, '8–10', 22, 'rCPwrZkrVVQ'),
+    ex('Desenvolvimento com halteres', 'Ombros', 3, '8–10', 20, 'V7rw4dRMw2M'),
+    ex('Elevação lateral', 'Ombros', 3, '12–15', 10, 'jannLx4RxKo'),
+    ex('Tríceps na polia (corda)', 'Tríceps', 3, '10–12', 25, '7le1JRUUagM'),
+    ex('Tríceps francês', 'Tríceps', 2, '10–12', 12, 'OSh8eiuH8eY'),
   ]},
-  { key: 'd5', dow: 5, num: 'DIA 5', title: 'Lower + Core', groups: 'Posteriores · Glúteos · Core', wd: 'Sex', exercises: [
+  { key: 'd2', dow: 3, num: 'DIA 3', title: 'Pull', groups: 'Costas · Bíceps', wd: 'Qua', exercises: [
+    ex('Puxada na frente', 'Costas', 4, '6–10', 55, 'McG4JmeDa3M'),
+    ex('Remada curvada com barra', 'Costas', 4, '8–10', 50, 'VJHBEy2duVc'),
+    ex('Remada baixa sentado', 'Costas', 3, '10–12', 45, 'WxkMoxuMSho'),
+    ex('Face pull', 'Ombros', 3, '12–15', 20, 'kYMTJAx_dTM'),
+    ex('Rosca direta com barra', 'Bíceps', 3, '8–10', 30, 'Et1wgGMGW8w'),
+    ex('Rosca martelo', 'Bíceps', 2, '10–12', 12, '4-dSvYwu9yI'),
+  ]},
+  { key: 'd5', dow: 4, num: 'DIA 4', title: 'Lower + Core', groups: 'Posteriores · Glúteos · Core', wd: 'Qui', exercises: [
     ex('Levantamento terra', 'Posteriores', 3, '5–8', 90, 'N3O3gtNM7GY'),
     ex('Agachamento búlgaro', 'Quadríceps', 3, '8–10', 16, 'KJX8-Kpl55g'),
     ex('Hip thrust', 'Glúteos', 3, '10–12', 80, '3mnHo-F-U4Q'),
     ex('Cadeira flexora sentada', 'Posteriores', 3, '12–15', 35, 'AFG0wxXmTH4'),
     ex('Panturrilha sentado', 'Panturrilhas', 4, '15–20', 40, 'Nap62yku2ks'),
     ex('Prancha + elevação de pernas', 'Core', 3, '30–45 s', 0, 'Yu0wjtD5FkU'),
+  ]},
+  { key: 'd4', dow: 5, num: 'DIA 5', title: 'Upper', groups: 'Peito · Costas · Ombros · Braços', wd: 'Sex', exercises: [
+    ex('Supino inclinado com barra', 'Peito', 4, '8–10', 50, 'TIMRYQKVvDk'),
+    ex('Remada unilateral (serrote)', 'Costas', 4, '8–10', 26, 'WrF-rpwax4k'),
+    ex('Desenvolvimento militar em pé', 'Ombros', 3, '8–10', 35, 'ZD3-TjUdiUo'),
+    ex('Crucifixo no peck deck', 'Peito', 3, '12–15', 45, '3Fc7Ss6rGPU'),
+    ex('Rosca alternada com halteres', 'Bíceps', 3, '10–12', 12, 'G6feTR1uIG4'),
+    ex('Tríceps em paralelas', 'Tríceps', 3, '10–12', 10, 'bk6UHwIuOiM'),
   ]},
 ];
 
